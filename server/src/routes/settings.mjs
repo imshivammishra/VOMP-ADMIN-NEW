@@ -887,6 +887,15 @@ export function registerSettingsRoutes(router) {
     { auth: true },
   );
 
+  // ── public web config (used by website runtime API-source switching) ─────
+  router.get('/api/v1/public/web-config', async (ctx) => {
+    const settings = readSettingsMap(ctx.app.db);
+    const raw = settings['website.apiBaseUrl'];
+    const configured = typeof raw === 'string' && raw.trim() ? raw.trim().replace(/\/+$/, '') : null;
+    const fallback = String(ctx.app.config.publicApiUrl || '').trim().replace(/\/+$/, '') || 'https://dev.api.venueonmyplate.com';
+    return { apiBaseUrl: configured || fallback };
+  });
+
   // ── public settings ─────────────────────────────────────────────────────
   router.get('/api/v1/public/settings', async (ctx) => {
     const { app, query, ser } = ctx;

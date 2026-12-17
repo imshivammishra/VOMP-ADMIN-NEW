@@ -11,6 +11,42 @@ export const SETTINGS_REGISTRY = [
     default: true,
   },
   {
+    key: 'website.apiBaseUrl',
+    label: 'Website API source URL',
+    description: 'Public API origin the website reads data from. Leave empty to use this API. Use https://api.venueonmyplate.in for legacy API, or a custom http(s) origin.',
+    group: 'Website',
+    type: 'string',
+    public: true,
+    default: null,
+  },
+  {
+    key: 'reels.sectionVisible',
+    label: 'Reels section visible',
+    description: 'Show the reels section on the public homepage.',
+    group: 'Reels',
+    type: 'boolean',
+    public: true,
+    default: true,
+  },
+  {
+    key: 'reels.sectionTitle',
+    label: 'Reels section title',
+    description: 'Heading shown above the reels section on the homepage.',
+    group: 'Reels',
+    type: 'string',
+    public: true,
+    default: 'A Glimpse of <span>Venue On My Plate</span>',
+  },
+  {
+    key: 'reels.sectionSubtitle',
+    label: 'Reels section subtitle',
+    description: 'Supporting sentence shown below the reels heading.',
+    group: 'Reels',
+    type: 'string',
+    public: true,
+    default: 'Explore venue insights, destination celebrations and beautiful places through real videos from Venue On My Plate.',
+  },
+  {
     key: 'enquiry.teamWhatsApp',
     label: 'Enquiry team WhatsApp',
     description: 'WhatsApp number that receives new enquiry alerts and powers click-to-chat.',
@@ -252,6 +288,7 @@ const SETTING_PATTERNS = {
   'campaign.googleAdsUrl': { url: true },
   'campaign.youtubeUrl': { url: true },
   'campaign.linkedinUrl': { url: true },
+  'website.apiBaseUrl': { apiOrigin: true },
 };
 
 /**
@@ -284,6 +321,18 @@ export function validateSettingValue(key, rawValue) {
       if (!['http:', 'https:'].includes(url.protocol)) {
         return { ok: false, message: 'Enter a valid http(s) URL.' };
       }
+    } catch {
+      return { ok: false, message: 'Enter a valid http(s) URL.' };
+    }
+  }
+  if (rule?.apiOrigin) {
+    try {
+      const url = new URL(text);
+      if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash) {
+        return { ok: false, message: 'Use a full http(s) origin only (no path, query, hash, or credentials).' };
+      }
+      // normalize to origin (no trailing slash)
+      return { ok: true, value: url.origin };
     } catch {
       return { ok: false, message: 'Enter a valid http(s) URL.' };
     }
