@@ -4,9 +4,7 @@ import { defineConfig, loadEnv, searchForWorkspaceRoot } from 'vite';
 import react from '@vitejs/plugin-react';
 import path from 'node:path';
 
-// This app now lives outside the monorepo; shared @vomp packages are still
-// resolved from the main repo (node_modules junctions + the types alias below).
-const vompMain = path.resolve(__dirname, '../New Vomp Main');
+// Shared packages are vendored inside this repo for standalone builds (CI/Contabo).
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
@@ -19,13 +17,14 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [react()],
     resolve: {
-      alias: {
-        '@': path.resolve(__dirname, './src'),
-        // Resolve @vomp/types from TypeScript source so Rollup can statically
-        // analyze all named exports. The CJS dist uses __exportStar which Rollup
-        // cannot trace at build time, causing "not exported" errors.
-        '@vomp/types': path.resolve(vompMain, 'packages/types/src/index.ts'),
-      },
+      alias: [
+        { find: '@', replacement: path.resolve(__dirname, './src') },
+        { find: '@vomp/types', replacement: path.resolve(__dirname, 'packages/types/src/index.ts') },
+        { find: '@vomp/sdk', replacement: path.resolve(__dirname, 'packages/sdk/src/index.ts') },
+        { find: '@vomp/utils', replacement: path.resolve(__dirname, 'packages/utils/src/index.ts') },
+        { find: '@vomp/ui/styles.css', replacement: path.resolve(__dirname, 'packages/ui/src/styles.css') },
+        { find: '@vomp/ui', replacement: path.resolve(__dirname, 'packages/ui/src/index.ts') },
+      ],
     },
     server: {
       port: 5173,
@@ -45,8 +44,7 @@ export default defineConfig(({ mode }) => {
         },
       },
       fs: {
-        // Allow Vite to serve the symlinked @vomp packages from the main repo.
-        allow: [searchForWorkspaceRoot(process.cwd()), vompMain],
+        allow: [searchForWorkspaceRoot(process.cwd())],
       },
     },
     test: {
