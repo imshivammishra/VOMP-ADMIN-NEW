@@ -1,0 +1,15 @@
+{
+  "name": "@vomp/admin-api",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Standalone API + SQLite database + Redis session store for the Vomp Admin panel.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "scripts": {
+    "start": "node src/index.mjs",
+    "dev": "node --watch src/index.mjs",
+    "seed": "node src/seed-cli.mjs"
+  }
+}

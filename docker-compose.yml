@@ -1,0 +1,83 @@
+# Standalone Vomp Admin stack: its own API container + its own dedicated Redis.
+# Everything lives inside this folder — no external backend or shared Redis.
+#
+# Usage:
+#   1. cp server/.env.example server/.env   (set JWT_ACCESS_SECRET, SESSION_SECRET, SEED_ADMIN_PASSWORD, ...)
+#   2. Set REDIS_PASSWORD in a root .env file (used only by compose interpolation):
+#        REDIS_PASSWORD=<long-random-password>
+#   3. docker compose up -d --build
+#
+# The API listens on 127.0.0.1:4100 for the host nginx (see deploy/nginx/).
+# Redis is private to the compose network and is never published to the host.
+
+name: vomp-admin
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: vomp-admin-api:local
+    restart: unless-stopped
+    env_file:
+      - path: server/.env
+        required: false
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: 4100
+      DATA_DIR: /app/data
+      # Dedicated Redis belonging to this stack only.
+      REDIS_URL: redis://:${REDIS_PASSWORD:?Set REDIS_PASSWORD in a root .env file}/0
+      REDIS_KEY_PREFIX: vomp:
+      CORS_ORIGINS: ${CORS_ORIGINS:-https://dev-admin.venueonmyplate.com}
+      PUBLIC_API_URL: ${PUBLIC_API_URL:-https://dev.api.venueonmyplate.com}
+      PUBLIC_WEB_URL: ${PUBLIC_WEB_URL:-https://venueonmyplate.in}
+      ENABLE_DB_QUERY_RUNNER: ${ENABLE_DB_QUERY_RUNNER:-false}
+      COOKIE_SECURE: ${COOKIE_SECURE:-auto}
+      COOKIE_SAMESITE: ${COOKIE_SAMESITE:-Lax}
+    ports:
+      - "127.0.0.1:4100:4100"
+    volumes:
+      - vomp_api_data:/app/data
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - vomp-admin
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD in a root .env file}
+    command:
+      - redis-server
+      - --appendonly
+      - "yes"
+      - --requirepass
+      - ${REDIS_PASSWORD:?Set REDIS_PASSWORD in a root .env file}
+      - --save
+      - "60"
+      - "1"
+    volumes:
+      - vomp_redis_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli --no-auth-warning -a \"$$REDIS_PASSWORD\" ping | grep -q PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+    networks:
+      - vomp-admin
+
+volumes:
+  vomp_api_data:
+    name: vomp_admin_api_data
+  vomp_redis_data:
+    name: vomp_admin_redis_data
+
+networks:
+  vomp-admin:
+    name: vomp-admin
+    driver: bridge

@@ -1,0 +1,4 @@
+User-agent: *
+Disallow: /
+
+# Admin application should not be indexed.

@@ -1,0 +1,18 @@
+# dependencies / build output
+node_modules/
+dist/
+*.tsbuildinfo
+
+# env files (keep .env.example committed)
+.env.local
+.env.production
+.env
+server/.env
+
+# runtime data: own SQLite database + uploaded media
+server/data/
+
+# logs / OS noise
+*.log
+.DS_Store
+Thumbs.db
