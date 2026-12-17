@@ -1,9 +1,8 @@
-// Admin authentication: login (throttled), refresh rotation, logout.
-
-import { problems } from '../http.mjs';
+﻿import { problems } from '../http.mjs';
 import { Validator } from '../validate.mjs';
 import {
   verifyPassword,
+  hashPassword,
   publicUser,
   isAdminRole,
   createRefreshSession,
@@ -124,6 +123,42 @@ export function registerAuthRoutes(router) {
     }
     return undefined;
   });
+
+  router.post('/api/v1/admin/auth/change-password', async (ctx) => {
+    const { app, body, req, res, user } = ctx;
+    const v = new Validator();
+    const currentPassword = v.string('currentPassword', body?.currentPassword, { min: 8, max: 200, label: 'Current password', trim: false });
+    const newPassword = v.string('newPassword', body?.newPassword, { min: 8, max: 200, label: 'New password', trim: false });
+    v.check();
+    if (currentPassword === newPassword) {
+      throw problems.badRequest('New password must be different from the current password.');
+    }
+
+    const row = app.db.get('SELECT * FROM users WHERE id = ?', user.id);
+    if (!row || !row.password_hash || !isAdminRole(row.role)) {
+      throw problems.unauthorized('Your account no longer has admin access.');
+    }
+    if (!verifyPassword(currentPassword, row.password_hash)) {
+      throw problems.unauthorized('Current password is incorrect.');
+    }
+
+    const nextHash = hashPassword(newPassword);
+    app.db.run('UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?', nextHash, ctx.now, row.id);
+
+    const token = readRefreshCookie(app, req);
+    if (token) await destroyRefreshSession(app, token);
+    res.setHeader('Set-Cookie', clearCookie(app, req));
+
+    makeSessionAudit(app, {
+      action: 'admin.password.changed',
+      actor: row,
+      req,
+      entityType: 'user',
+      entityId: row.id,
+      statusCode: 204,
+    });
+    return undefined;
+  }, { auth: true, roles: ['ADMIN', 'SUPER_ADMIN'] });
 
   // ── public user profile (access-token protected) ────────────────────────
   router.get(

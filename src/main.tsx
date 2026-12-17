@@ -37,6 +37,7 @@ import { SettingsLayout } from './pages/settings/SettingsLayout';
 import { SettingsOverviewPage } from './pages/settings/SettingsOverviewPage';
 import { TrackingSettingsPage } from './pages/settings/TrackingSettingsPage';
 import { WebsiteSettingsPage } from './pages/settings/WebsiteSettingsPage';
+import { SecuritySettingsPage } from './pages/settings/SecuritySettingsPage';
 import './index.css';
 
 ensureApiConfigured();
@@ -74,6 +75,7 @@ const router = createBrowserRouter([
           { path: 'campaign-urls', element: <CampaignUrlsSettingsPage /> },
           { path: 'tracking', element: <TrackingSettingsPage /> },
           { path: 'operations', element: <OperationsSettingsPage /> },
+          { path: 'security', element: <SecuritySettingsPage /> },
         ],
       },
       { path: 'settings/sql-runner', element: <SqlRunnerPage /> },

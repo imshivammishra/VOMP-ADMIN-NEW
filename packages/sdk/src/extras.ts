@@ -228,6 +228,14 @@ export const api = {
       url: '/api/v1/admin/auth/logout',
     }),
 
+  adminChangePassword: (body: { currentPassword: string; newPassword: string }) =>
+    __request<void>(OpenAPI, {
+      method: 'POST',
+      url: '/api/v1/admin/auth/change-password',
+      body,
+      mediaType: 'application/json',
+    }),
+
   refresh: () =>
     __request<{ accessToken: string }>(OpenAPI, {
       method: 'POST',

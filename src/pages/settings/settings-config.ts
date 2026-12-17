@@ -13,7 +13,8 @@ export type SettingsNavItem = {
     | 'campaign-links'
     | 'campaign-urls'
     | 'tracking'
-    | 'operations';
+    | 'operations'
+    | 'security';
   label: string;
   title: string;
   description: string;
@@ -106,6 +107,14 @@ export const settingsNavItems: SettingsNavItem[] = [
     description: 'Use operational live controls carefully during incidents or maintenance windows.',
     to: '/settings/operations',
     icon: 'alert',
+  },
+  {
+    key: 'security',
+    label: 'Security',
+    title: 'Security',
+    description: 'Change your admin password. You will be signed out after updating it.',
+    to: '/settings/security',
+    icon: 'lock',
   },
 ];
 
