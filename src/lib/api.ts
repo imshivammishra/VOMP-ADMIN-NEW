@@ -1,7 +1,10 @@
 // Developed by Builtify.
 
 import { api as sdkApi, configureApiClient } from '@vomp/sdk';
+import type { Session } from '@vomp/types';
 import { useAuthStore, isAdmin } from './auth-store';
+
+type SessionUser = Session['user'];
 
 const apiBase =
   (import.meta.env.VITE_API_BASE as string | undefined) ??
@@ -45,11 +48,20 @@ function isRefreshUrl(url: string | undefined): boolean {
 // access token. Main API treats parallel refreshes with the same token as
 // reuse and revokes the family, so every caller must go through the shared
 // mutex above instead of calling `api.adminRefresh()` directly.
+export function unwrapSession<T extends { accessToken?: string; user?: unknown }>(payload: unknown): T {
+  const value = payload as { session?: T } | T | null | undefined;
+  if (value && typeof value === 'object' && 'session' in value && value.session) {
+    return value.session as T;
+  }
+  return (value ?? ({} as T)) as T;
+}
+
 export async function refreshAdminSession(): Promise<boolean> {
   if (inFlightRefresh) return inFlightRefresh;
   inFlightRefresh = (async () => {
     try {
-      const session = await sdkApi.adminRefresh();
+      const raw = await sdkApi.adminRefresh();
+      const session = unwrapSession<{ accessToken?: string; user?: { role?: SessionUser['role'] } & SessionUser }>(raw);
       if (session.accessToken && session.user && isAdmin(session.user.role)) {
         useAuthStore.getState().setSession(session.accessToken, session.user);
         return true;

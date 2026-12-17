@@ -6,6 +6,7 @@ import { api } from '@vomp/sdk';
 
 import { AdminIcon } from '@/components/admin';
 import { isAdmin, useAuthStore } from '@/lib/auth-store';
+import { unwrapSession } from '@/lib/api';
 import { toErrorMessage } from '@/lib/errors';
 
 export function LoginPage(): JSX.Element {
@@ -39,14 +40,15 @@ export function LoginPage(): JSX.Element {
 
     setPending(true);
     try {
-      const session = await api.adminLogin({ username: trimmed, password });
+      const raw = await api.adminLogin({ username: trimmed, password });
+      const session = unwrapSession<{ accessToken?: string; user?: { role?: 'USER' | 'ADMIN' | 'SUPER_ADMIN'; id: string; mobile: string; name: string | null } }>(raw);
 
       if (!session.accessToken || !session.user || !isAdmin(session.user.role)) {
         setError('This account does not have admin access.');
         return;
       }
 
-      setSession(session.accessToken, session.user);
+      setSession(session.accessToken, session.user as any);
       const destination =
         fromState?.from && fromState.from !== '/login' ? fromState.from : '/';
       navigate(destination, { replace: true });
