@@ -1,9 +1,13 @@
 {
-  "extends": "@vomp/config/tsconfig/vite.json",
+  "extends": "./packages/config/tsconfig/vite.json",
   "compilerOptions": {
     "baseUrl": ".",
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": ["./src/*"],
+      "@vomp/types": ["./packages/types/src/index.ts"],
+      "@vomp/sdk": ["./packages/sdk/src/index.ts"],
+      "@vomp/ui": ["./packages/ui/src/index.ts"],
+      "@vomp/utils": ["./packages/utils/src/index.ts"]
     }
   },
   "include": ["src"],
