@@ -164,7 +164,7 @@ const routeMetaEntries: Array<{ match: RegExp; meta: RouteMeta }> = [
     meta: {
       eyebrow: 'System',
       title: 'Website API source',
-      description: 'Switch the public website between the new VOMP API, the legacy API, or a custom API origin.',
+      description: 'The public website always reads its data from https://dev.api.venueonmyplate.com.',
     },
   },
   {

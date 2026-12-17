@@ -1,5 +1,7 @@
 // Canonical registry of admin-editable settings (mirrors AdminSettingKey in @vomp/types).
 
+export const WEBSITE_API_BASE_URL = 'https://dev.api.venueonmyplate.com';
+
 export const SETTINGS_REGISTRY = [
   {
     key: 'home.ownerSectionVisible',
@@ -13,11 +15,11 @@ export const SETTINGS_REGISTRY = [
   {
     key: 'website.apiBaseUrl',
     label: 'Website API source URL',
-    description: 'Public API origin the website reads data from. Leave empty to use this API. Use https://api.venueonmyplate.in for legacy API, or a custom http(s) origin.',
+    description: `Public API origin the website reads data from. Fixed to ${WEBSITE_API_BASE_URL}.`,
     group: 'Website',
     type: 'string',
     public: true,
-    default: null,
+    default: WEBSITE_API_BASE_URL,
   },
   {
     key: 'reels.sectionVisible',
@@ -76,11 +78,11 @@ export const SETTINGS_REGISTRY = [
   {
     key: 'support.address',
     label: 'Support address',
-    description: 'Postal address shown in the website footer.',
+    description: 'Postal address shown in the website footer. Leave empty to hide it.',
     group: 'Contact',
     type: 'string',
     public: true,
-    default: 'C-Scheme, Jaipur, Rajasthan 302001',
+    default: null,
   },
   {
     key: 'support.whatsappMessage',
@@ -301,6 +303,19 @@ export function validateSettingValue(key, rawValue) {
   if (entry.type === 'boolean') {
     if (typeof rawValue !== 'boolean') return { ok: false, message: 'Value must be true or false.' };
     return { ok: true, value: rawValue };
+  }
+
+  if (key === 'website.apiBaseUrl') {
+    if (rawValue === null || rawValue === '') return { ok: true, value: WEBSITE_API_BASE_URL };
+    if (typeof rawValue !== 'string') return { ok: false, message: 'Value must be text or null.' };
+    const normalized = rawValue.trim().replace(/\/+$/, '');
+    if (normalized && normalized !== WEBSITE_API_BASE_URL) {
+      return {
+        ok: false,
+        message: `The website API origin is fixed to ${WEBSITE_API_BASE_URL}.`,
+      };
+    }
+    return { ok: true, value: WEBSITE_API_BASE_URL };
   }
 
   if (rawValue !== null && typeof rawValue !== 'string') {

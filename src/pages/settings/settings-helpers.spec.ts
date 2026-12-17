@@ -15,7 +15,7 @@ describe('settings helpers', () => {
     expect(
       hydrateSettings({
         'home.ownerSectionVisible': false,
-        'website.apiBaseUrl': 'https://api.venueonmyplate.in',
+        'website.apiBaseUrl': 'https://dev.api.venueonmyplate.com',
         'support.phone': '+91 94624 60555',
         'tracking.gtm.enabled': false,
         'operational.leadCaptureEnabled': true,
@@ -26,7 +26,7 @@ describe('settings helpers', () => {
       }),
     ).toMatchObject({
       homeOwnerSectionVisible: false,
-      apiBaseUrl: 'https://api.venueonmyplate.in',
+      apiBaseUrl: 'https://dev.api.venueonmyplate.com',
       supportPhone: '+91 94624 60555',
       gtmEnabled: false,
       leadCaptureEnabled: true,

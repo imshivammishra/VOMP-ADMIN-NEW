@@ -22,7 +22,7 @@ export type SettingsNavItem = {
   icon: AdminIconName;
 };
 
-export const LEGACY_WEB_API_BASE_URL = 'https://api.venueonmyplate.in';
+export const WEBSITE_API_BASE_URL = 'https://dev.api.venueonmyplate.com';
 
 export const settingsNavItems: SettingsNavItem[] = [
   {
@@ -55,7 +55,7 @@ export const settingsNavItems: SettingsNavItem[] = [
     label: 'API Source',
     title: 'API Source',
     description:
-      'Switch the public website between the new VOMP API, the legacy API, or a custom API origin.',
+      'The public website always reads its data from the new VOMP API at https://dev.api.venueonmyplate.com.',
     to: '/settings/api-source',
     icon: 'globe',
   },

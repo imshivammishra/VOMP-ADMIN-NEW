@@ -7,7 +7,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { hashPassword } from './auth.mjs';
 import { nowIso, slugify } from './validate.mjs';
-import { SETTINGS_REGISTRY } from './settings-registry.mjs';
+import { SETTINGS_REGISTRY, WEBSITE_API_BASE_URL, decodeSettingValue } from './settings-registry.mjs';
 
 const iso = (offsetDays = 0, offsetHours = 0) =>
   new Date(Date.now() + offsetDays * 86400000 + offsetHours * 3600000).toISOString();
@@ -1059,7 +1059,7 @@ export function seedDemoData(db, config, logger = console) {
 
   // ── i18n ────────────────────────────────────────────────────────────────
   const translations = [
-    ['p.home.hero.title', 'Homepage hero title', 'Book the perfect venue for your big day', 'अपने खास दिन के लिए परफेक्ट वेन्यू बुक करें'],
+    ['p.home.hero.title', 'Homepage hero title', 'Claim the Venue Your Love Story Deserves — Opulent, Unforgettable, Incomparable', 'अपने खास दिन के लिए परफेक्ट वेन्यू बुक करें'],
     ['p.home.hero.cta', 'Homepage hero CTA', 'Find venues', 'वेन्यू खोजें'],
     ['p.nav.venues', 'Navigation: Venues', 'Venues', 'वेन्यू'],
     ['p.nav.priceBeat', 'Navigation: Price beat', 'Price Beat Challenge', 'प्राइस बीट चैलेंज'],
@@ -1362,8 +1362,54 @@ export function seedDemoData(db, config, logger = console) {
   logger.log?.('[seed] demo data seeded (venues, filters, locations, templates, enquiries, subscribers, settings)');
 }
 
+/**
+ * One-time content migrations for databases seeded by older builds.
+ * Keep these idempotent: they run on every server start.
+ */
+export function applyContentMigrations(db) {
+  const now = nowIso();
+
+  // Older seeds shipped an outdated homepage hero title. Replace it when it
+  // still matches that old seed value so intentional admin edits are kept.
+  db.run(
+    `UPDATE i18n_translations
+        SET value = ?, updated_at = ?
+      WHERE key = 'p.home.hero.title'
+        AND locale = 'en'
+        AND value = ?`,
+    'Claim the Venue Your Love Story Deserves — Opulent, Unforgettable, Incomparable',
+    now,
+    'Book the perfect venue for your big day',
+  );
+
+  // Older seeds defaulted the footer support address to a demo Jaipur address,
+  // which adds an extra location block to the public footer. Clear only that
+  // old seed default so custom admin addresses are preserved.
+  const addressRow = db.get("SELECT value FROM settings WHERE key = 'support.address'");
+  if (addressRow && decodeSettingValue(addressRow.value, null) === 'C-Scheme, Jaipur, Rajasthan 302001') {
+    db.run("UPDATE settings SET value = 'null', updated_at = ? WHERE key = 'support.address'", now);
+  }
+
+  // The website only talks to the new VOMP API origin.
+  const apiRow = db.get("SELECT key FROM settings WHERE key = 'website.apiBaseUrl'");
+  if (apiRow) {
+    db.run(
+      "UPDATE settings SET value = ?, updated_at = ? WHERE key = 'website.apiBaseUrl'",
+      JSON.stringify(WEBSITE_API_BASE_URL),
+      now,
+    );
+  } else {
+    db.run(
+      "INSERT INTO settings (key, value, updated_at) VALUES ('website.apiBaseUrl', ?, ?)",
+      JSON.stringify(WEBSITE_API_BASE_URL),
+      now,
+    );
+  }
+}
+
 export function seedDatabase(db, config, logger = console) {
   seedAdminUser(db, config, logger);
   seedSettings(db);
   if (config.seedDemoData) seedDemoData(db, config, logger);
+  applyContentMigrations(db);
 }

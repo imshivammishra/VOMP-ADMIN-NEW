@@ -78,7 +78,7 @@ export const WORKSPACE_PAGES: Array<{ href: string; label: string; section: stri
   { href: '/settings/website', label: 'Website settings', section: 'Platform', icon: 'globe', keywords: 'settings website' },
   { href: '/settings/reels', label: 'Reel settings', section: 'Platform', icon: 'image', keywords: 'settings reels video shorts visibility heading' },
   { href: '/settings/campaign-urls', label: 'Campaign URLs', section: 'Platform', icon: 'globe', keywords: 'settings campaign urls instagram facebook google ads youtube linkedin' },
-  { href: '/settings/api-source', label: 'API source', section: 'Platform', icon: 'globe', keywords: 'settings api source website legacy custom endpoint' },
+  { href: '/settings/api-source', label: 'API source', section: 'Platform', icon: 'globe', keywords: 'settings api source website endpoint dev api' },
   { href: '/settings/contact', label: 'Contact & WhatsApp', section: 'Platform', icon: 'phone', keywords: 'settings contact whatsapp' },
   { href: '/settings/footer-offices', label: 'Footer & offices', section: 'Platform', icon: 'building', keywords: 'settings footer offices' },
   { href: '/settings/campaign-links', label: 'Campaign links', section: 'Platform', icon: 'note', keywords: 'settings campaign links' },

@@ -12,6 +12,7 @@ import { Validator, isUuid, nowIso, newId } from '../validate.mjs';
 import {
   SETTINGS_REGISTRY,
   SETTINGS_BY_KEY,
+  WEBSITE_API_BASE_URL,
   validateSettingValue,
   decodeSettingValue,
   readSettingsMap,
@@ -887,13 +888,9 @@ export function registerSettingsRoutes(router) {
     { auth: true },
   );
 
-  // ── public web config (used by website runtime API-source switching) ─────
-  router.get('/api/v1/public/web-config', async (ctx) => {
-    const settings = readSettingsMap(ctx.app.db);
-    const raw = settings['website.apiBaseUrl'];
-    const configured = typeof raw === 'string' && raw.trim() ? raw.trim().replace(/\/+$/, '') : null;
-    const fallback = String(ctx.app.config.publicApiUrl || '').trim().replace(/\/+$/, '') || 'https://dev.api.venueonmyplate.com';
-    return { apiBaseUrl: configured || fallback };
+  // ── public web config (used by website runtime API-source resolution) ───
+  router.get('/api/v1/public/web-config', async () => {
+    return { apiBaseUrl: WEBSITE_API_BASE_URL };
   });
 
   // ── public settings ─────────────────────────────────────────────────────

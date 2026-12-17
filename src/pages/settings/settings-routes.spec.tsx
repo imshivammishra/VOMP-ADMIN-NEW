@@ -255,49 +255,14 @@ describe('settings routes', () => {
     expect(screen.getAllByRole('link', { name: /manage/i })).toHaveLength(10);
   });
 
-  it('switches the website API source between legacy and the new VOMP API', async () => {
-    const { user } = renderSettingsRoute('/settings/api-source');
+  it('shows the fixed website API origin without legacy or custom source controls', async () => {
+    renderSettingsRoute('/settings/api-source');
 
-    const defaultRadio = (await screen.findByRole('radio', {
-      name: /new vomp api \(default\)/i,
-    })) as HTMLInputElement;
-    const legacyRadio = screen.getByRole('radio', { name: /legacy api/i }) as HTMLInputElement;
-    const customRadio = screen.getByRole('radio', { name: /custom api origin/i }) as HTMLInputElement;
-    const saveButton = screen.getByRole('button', { name: 'Save changes' }) as HTMLButtonElement;
-
-    expect(defaultRadio.checked).toBe(true);
-    expect(legacyRadio.checked).toBe(false);
-    expect(saveButton.disabled).toBe(true);
-
-    await user.click(legacyRadio);
-    expect(saveButton.disabled).toBe(false);
-    await user.click(saveButton);
-
-    await waitFor(() => expect(apiMock.updateAdminSettings).toHaveBeenCalledTimes(1));
-    expect(apiMock.updateAdminSettings.mock.calls[0]?.[0]).toEqual({
-      items: [{ key: 'website.apiBaseUrl', value: 'https://api.venueonmyplate.in' }],
-    });
-    await waitFor(() => expect(saveButton.disabled).toBe(true));
-
-    await user.click(customRadio);
-    const customInput = (await screen.findByPlaceholderText('https://api.example.com')) as HTMLInputElement;
-    await user.clear(customInput);
-    await user.type(customInput, 'https://staging-api.venueonmyplate.in/');
-    await user.click(saveButton);
-
-    await waitFor(() => expect(apiMock.updateAdminSettings).toHaveBeenCalledTimes(2));
-    expect(apiMock.updateAdminSettings.mock.calls[1]?.[0]).toEqual({
-      items: [{ key: 'website.apiBaseUrl', value: 'https://staging-api.venueonmyplate.in/' }],
-    });
-    await waitFor(() => expect(saveButton.disabled).toBe(true));
-
-    await user.click(screen.getByRole('radio', { name: /new vomp api \(default\)/i }));
-    await user.click(saveButton);
-
-    await waitFor(() => expect(apiMock.updateAdminSettings).toHaveBeenCalledTimes(3));
-    expect(apiMock.updateAdminSettings.mock.calls[2]?.[0]).toEqual({
-      items: [{ key: 'website.apiBaseUrl', value: null }],
-    });
+    expect(await screen.findByText('https://dev.api.venueonmyplate.com')).toBeTruthy();
+    expect(screen.queryByRole('radio', { name: /legacy api/i })).toBeNull();
+    expect(screen.queryByRole('radio', { name: /custom api origin/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Save changes' })).toBeNull();
+    expect(apiMock.updateAdminSettings).not.toHaveBeenCalled();
   });
 
   it('keeps contact settings scoped to current-section keys and supports discard', async () => {
