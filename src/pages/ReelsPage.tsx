@@ -284,7 +284,7 @@ export function ReelsPage(): JSX.Element {
       <AdminPageHeader
         eyebrow="Content ops"
         title="Reels & video stories"
-        description="Manage the YouTube Shorts shown in the public home page “Moments Worth Experiencing” section. Paste many Shorts links at once to bulk import."
+        description="Manage the YouTube Shorts shown in the public home page reels section. Paste many Shorts links at once to bulk import."
         actions={
           <>
             <Link to="/settings/reels" className="admin-btn-secondary">

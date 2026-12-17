@@ -1405,6 +1405,20 @@ export function applyContentMigrations(db) {
       now,
     );
   }
+
+  // Older seeds stored the reels section title with raw <span> HTML, which the
+  // website escaped and rendered literally. Normalize only that exact old value.
+  const reelsTitleRow = db.get("SELECT value FROM settings WHERE key = 'reels.sectionTitle'");
+  if (
+    reelsTitleRow &&
+    decodeSettingValue(reelsTitleRow.value, null) === 'A Glimpse of <span>Venue On My Plate</span>'
+  ) {
+    db.run(
+      "UPDATE settings SET value = ?, updated_at = ? WHERE key = 'reels.sectionTitle'",
+      JSON.stringify('A Glimpse of Venue On My Plate'),
+      now,
+    );
+  }
 }
 
 export function seedDatabase(db, config, logger = console) {

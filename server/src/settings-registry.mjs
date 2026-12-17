@@ -37,7 +37,7 @@ export const SETTINGS_REGISTRY = [
     group: 'Reels',
     type: 'string',
     public: true,
-    default: 'A Glimpse of <span>Venue On My Plate</span>',
+    default: 'A Glimpse of Venue On My Plate',
   },
   {
     key: 'reels.sectionSubtitle',

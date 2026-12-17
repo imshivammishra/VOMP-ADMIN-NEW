@@ -65,7 +65,7 @@ export function ReelsSettingsPage(): JSX.Element {
       >
         <AdminField
           label="Section heading"
-          hint="Default: “Moments Worth Experiencing.”"
+          hint="Default: “A Glimpse of Venue On My Plate”"
           error={errors['reels.sectionTitle']}
         >
           <input
@@ -74,7 +74,7 @@ export function ReelsSettingsPage(): JSX.Element {
             aria-invalid={errors['reels.sectionTitle'] ? 'true' : 'false'}
             value={current.reelsSectionTitle}
             maxLength={120}
-            placeholder="Moments Worth Experiencing."
+            placeholder="A Glimpse of Venue On My Plate"
             onChange={(event) => {
               clearErrors('reels.sectionTitle');
               setCurrent((state) => ({ ...state, reelsSectionTitle: event.target.value }));
