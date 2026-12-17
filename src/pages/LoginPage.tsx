@@ -22,7 +22,6 @@ export function LoginPage(): JSX.Element {
     fromState?.unauthorized ? 'This account does not have admin access.' : null,
   );
   const [pending, setPending] = useState(false);
-  const year = new Date().getFullYear();
 
   async function handleLogin(event: React.FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();

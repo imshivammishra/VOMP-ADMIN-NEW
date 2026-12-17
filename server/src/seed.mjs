@@ -928,7 +928,7 @@ export function seedDemoData(db, config, logger = console) {
     ['NEWSLETTER_MONTHLY_EMAIL', 'EMAIL', 'vikram.singh@example.com', 'SENT', 'newsletter', -6, 0, null, 3],
     ['ENQUIRY_CONFIRMATION_EMAIL', 'EMAIL', 'bounced.user@example.com', 'BOUNCED', 'admin_compose', -7, 0, 'Hard bounce', 2],
   ];
-  logs.forEach(([key, channel, recipient, status, source, days, hours, error, tplIndex]) => {
+  logs.forEach(([key, channel, recipient, status, source, days, hours, error, _tplIndex]) => {
     const template = templates.find((item) => item.key === key);
     const created = iso(days, hours);
     const sentAt = ['SENT', 'DELIVERED', 'BOUNCED'].includes(status) ? iso(days, hours + 0.01) : null;

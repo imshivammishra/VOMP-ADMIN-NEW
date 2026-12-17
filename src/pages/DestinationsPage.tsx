@@ -129,7 +129,7 @@ export function DestinationsPage(): JSX.Element {
     },
   });
 
-  const venues = venuesQuery.data ?? [];
+  const venues = useMemo(() => venuesQuery.data ?? [], [venuesQuery.data]);
   const allDestinations = useMemo(() => buildAdminDestinationSummaries(venues), [venues]);
   const destinations = useMemo(
     () => filterAdminDestinations(allDestinations, search),

@@ -5,7 +5,7 @@ import crypto from 'node:crypto';
 import { HttpError, problems, queryString, queryBool } from '../http.mjs';
 import {
   Validator,
-  patterns,
+  // patterns,
   isUuid,
   isPlainObject,
   isValidIsoDate,

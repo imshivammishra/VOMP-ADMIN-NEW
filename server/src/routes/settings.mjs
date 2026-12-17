@@ -4,11 +4,11 @@
 import {
   problems,
   queryString,
-  queryBool,
-  queryInt,
-  queryList,
+  // queryBool,
+  // queryInt,
+  // queryList,
 } from '../http.mjs';
-import { Validator, isUuid, nowIso, newId, firstValue } from '../validate.mjs';
+import { Validator, isUuid, nowIso, newId } from '../validate.mjs';
 import {
   SETTINGS_REGISTRY,
   SETTINGS_BY_KEY,
@@ -18,7 +18,7 @@ import {
 } from '../settings-registry.mjs';
 import { makeSessionAudit } from '../auth.mjs';
 
-const JSON_NULL = 'null';
+const _JSON_NULL = 'null';
 
 function jsonValue(value) {
   return JSON.stringify(value === undefined ? null : value);

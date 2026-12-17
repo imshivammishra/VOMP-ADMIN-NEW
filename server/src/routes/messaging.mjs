@@ -583,7 +583,7 @@ function updateMessageLog(app, id, patch) {
 
 function dispatchMessage(app, { template, recipient, channel, variables, metadata, source }) {
   const renderedSubject = template.subject ? renderTemplate(template.subject, variables) : null;
-  const renderedBody =
+  const _renderedBody =
     channel === 'EMAIL'
       ? sanitizeEmailHtml(renderTemplate(template.body, variables))
       : renderTemplate(template.body, variables);

@@ -113,12 +113,6 @@ function hasFacility(facilities, wanted) {
   });
 }
 
-function boolFilter(row, field) {
-  const raw = row[field];
-  if (Array.isArray(raw)) return raw.map((item) => String(item).toLowerCase());
-  return [];
-}
-
 function asArray(value) {
   if (Array.isArray(value)) return value;
   if (value === null || value === undefined) return [];
@@ -725,12 +719,7 @@ function parseImportCsv(csvContent) {
     const amenities = splitList(cell(data, 'amenities')).slice(0, 40);
     const facilities = splitList(cell(data, 'facilities')).slice(0, 40);
     const venueAreas = splitList(cell(data, 'available_areas', 'venue_areas')).filter((item) => item.length <= 120);
-    const perPlate = cell(data, 'per_plate', 'price_display').trim();
-    const priceDisplay = perPlate
-      ? /^from\b/i.test(perPlate)
-        ? perPlate.slice(0, 80)
-        : `From ${perPlate}${/\d$/.test(perPlate) ? ' / plate' : ''}`.slice(0, 80)
-      : 'Price on request';
+    // price display is derived by the public API layer; CSV import does not persist it.
     const policiesRaw = cell(data, 'policies').trim();
     const policies = policiesRaw ? policiesRaw.slice(0, 5000) : null;
     const descriptionRaw = cell(data, 'description').trim();

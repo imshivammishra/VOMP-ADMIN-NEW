@@ -196,6 +196,7 @@ function isSafeUrl(value, tag, attr) {
   if (!raw) return true;
   if (raw.startsWith('//')) return false;
   // Decode entities only for the scheme check; control chars / whitespace are ignored.
+  // eslint-disable-next-line no-control-regex -- intentionally strips control chars during URL sanitization
   const decoded = decodeEntitiesForCheck(raw).replace(/[\u0000-\u0020\u007f]+/g, '');
   const schemeMatch = /^([a-zA-Z][a-zA-Z0-9+.-]*):/.exec(decoded);
   if (!schemeMatch) return true; // relative URL, handlebars token or angle placeholder
@@ -465,16 +466,6 @@ function findBlockEnd(template, startIndex, openName) {
 }
 
 function splitElse(inner) {
-  BLOCK_TAG_RE.lastIndex = 0;
-  let depth = 0;
-  let cursor = 0;
-  let m;
-  while ((m = BLOCK_TAG_RE.exec(inner)) !== null) {
-    if (m[1]) depth += 1;
-    else depth -= 1;
-    cursor = BLOCK_TAG_RE.lastIndex;
-  }
-  void cursor;
   // Walk again looking for a top-level {{else}}.
   let index = 0;
   let level = 0;

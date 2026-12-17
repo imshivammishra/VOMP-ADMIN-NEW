@@ -19,7 +19,7 @@ export const VENUE_FILTER_GROUPS = [
 ];
 
 const VALUE_PATTERN = /^[a-z0-9]+(?:[-_][a-z0-9]+)*$/;
-const CONTROL_KINDS = ['CITY', 'SIDEBAR_GROUP', 'QUICK_FILTER'];
+const _CONTROL_KINDS = ['CITY', 'SIDEBAR_GROUP', 'QUICK_FILTER'];
 
 function keyFor(group, value) {
   return `${group.toLowerCase().replace(/_/g, '-')}.${value}`;

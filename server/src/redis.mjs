@@ -296,7 +296,7 @@ export async function createStore({ redisUrl, keyPrefix = 'vomp:', logger = cons
     try {
       const value = await fn();
       return { ok: true, value };
-    } catch (firstError) {
+    } catch (_firstError) {
       try {
         // The client reconnects lazily on the next command.
         const value = await fn();

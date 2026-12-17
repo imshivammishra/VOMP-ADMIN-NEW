@@ -10,7 +10,7 @@ import {
   readRefreshSession,
   destroyRefreshSession,
   buildSessionResponse,
-  buildCookie,
+  // buildCookie,
   clearCookie,
   readRefreshCookie,
   makeSessionAudit,
