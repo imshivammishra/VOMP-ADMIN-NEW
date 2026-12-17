@@ -15,7 +15,7 @@ const reactPlugin = r('eslint-plugin-react');
 const reactHooksPlugin = r('eslint-plugin-react-hooks');
 
 module.exports = [
-  { ignores: ['.eslintrc.cjs', 'dist/**', 'node_modules/**', 'coverage/**', 'server/data/**', 'server/uploads/**', 'public/**'] },
+  { ignores: ['.eslintrc.cjs', 'dist/**', '**/dist/**', 'node_modules/**', 'coverage/**', 'server/data/**', 'server/uploads/**', 'public/**'] },
   js.configs.recommended,
   {
     files: ['src/**/*.{ts,tsx}'],
@@ -47,7 +47,7 @@ module.exports = [
     rules: { 'no-console': 'off', 'no-undef': 'off', 'no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_', caughtErrorsIgnorePattern: '^_' }] },
   },
   {
-    files: ['*.cjs', 'postcss.config.cjs', 'tailwind.config.cjs', 'eslint.config.cjs'],
+    files: ['**/*.cjs', 'postcss.config.cjs', 'tailwind.config.cjs', 'eslint.config.cjs', 'packages/config/**/*.js'],
     languageOptions: { ecmaVersion: 2022, sourceType: 'script', globals: { module:'readonly', require:'readonly', __dirname:'readonly', process:'readonly', console:'readonly' } },
     rules: { 'no-undef': 'off' },
   },

@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import type { Session } from '@vomp/types';
 import { api } from '@vomp/sdk';
 
 import { AdminIcon } from '@/components/admin';
@@ -41,14 +42,14 @@ export function LoginPage(): JSX.Element {
     setPending(true);
     try {
       const raw = await api.adminLogin({ username: trimmed, password });
-      const session = unwrapSession<{ accessToken?: string; user?: { role?: 'USER' | 'ADMIN' | 'SUPER_ADMIN'; id: string; mobile: string; name: string | null } }>(raw);
+      const session = unwrapSession<Session>(raw);
 
       if (!session.accessToken || !session.user || !isAdmin(session.user.role)) {
         setError('This account does not have admin access.');
         return;
       }
 
-      setSession(session.accessToken, session.user as any);
+      setSession(session.accessToken, session.user);
       const destination =
         fromState?.from && fromState.from !== '/login' ? fromState.from : '/';
       navigate(destination, { replace: true });
