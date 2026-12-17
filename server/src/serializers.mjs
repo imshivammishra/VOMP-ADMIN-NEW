@@ -496,6 +496,23 @@ export function makeSerializers(db, baseUrl) {
     };
   }
 
+  // ── reels ─────────────────────────────────────────────────────────────────
+  function reel(row) {
+    return {
+      id: row.id,
+      videoId: row.video_id,
+      title: row.title,
+      videoUrl: row.video_url || `https://www.youtube.com/shorts/${row.video_id}`,
+      thumbnailUrl: row.thumbnail_url || `https://i.ytimg.com/vi/${row.video_id}/hq2.jpg`,
+      venueName: row.venue_name ?? null,
+      location: row.location ?? null,
+      sortOrder: row.sort_order,
+      isActive: Boolean(row.is_active),
+      createdAt: row.created_at,
+      updatedAt: row.updated_at,
+    };
+  }
+
   // ── messaging ─────────────────────────────────────────────────────────────
   function messageTemplate(row) {
     return {
@@ -562,6 +579,7 @@ export function makeSerializers(db, baseUrl) {
     office,
     popularCity,
     campaignLink,
+    reel,
     messageTemplate,
     messageLog,
   };

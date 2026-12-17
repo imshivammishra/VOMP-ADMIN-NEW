@@ -251,7 +251,8 @@ describe('settings routes', () => {
     expect(screen.getByRole('link', { name: /campaign urls/i })).toBeTruthy();
     expect(screen.getByRole('link', { name: /tracking & analytics/i })).toBeTruthy();
     expect(screen.getByRole('link', { name: /operations/i })).toBeTruthy();
-    expect(screen.getAllByRole('link', { name: /manage/i })).toHaveLength(9);
+    expect(screen.getByRole('link', { name: /security/i })).toBeTruthy();
+    expect(screen.getAllByRole('link', { name: /manage/i })).toHaveLength(10);
   });
 
   it('switches the website API source between legacy and the new VOMP API', async () => {

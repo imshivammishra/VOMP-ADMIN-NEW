@@ -137,6 +137,10 @@ export function VenuesListPage(): JSX.Element {
       return { count: result.updatedCount };
     },
     onSuccess: (result) => {
+      const visibleCount = query.data?.items.length ?? 0;
+      if (result.count > 0 && page > 1 && visibleCount > 0 && result.count >= visibleCount) {
+        setPage((current) => Math.max(1, current - 1));
+      }
       queryClient.invalidateQueries({ queryKey: ['admin', 'venues'] });
       queryClient.invalidateQueries({ queryKey: ['admin', 'destinations'] });
       queryClient.invalidateQueries({ queryKey: ['admin', 'dashboard'] });
@@ -286,6 +290,8 @@ export function VenuesListPage(): JSX.Element {
         eyebrow="Venue operations"
         title="Venue inventory"
         description="Search, review, and maintain the venue catalog used by your team."
+        refreshing={query.isFetching && !query.isLoading}
+        onRefresh={() => void queryClient.invalidateQueries({ queryKey: ['admin', 'venues'] })}
         actions={
           <>
             <Link to="/venues/import" className="admin-btn-secondary">

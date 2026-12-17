@@ -356,6 +356,20 @@ CREATE TABLE IF NOT EXISTS i18n_translations (
   PRIMARY KEY (key, locale)
 );
 
+CREATE TABLE IF NOT EXISTS reels (
+  id TEXT PRIMARY KEY,
+  video_id TEXT NOT NULL UNIQUE,
+  title TEXT NOT NULL,
+  video_url TEXT NOT NULL,
+  thumbnail_url TEXT,
+  venue_name TEXT,
+  location TEXT,
+  sort_order INTEGER NOT NULL DEFAULT 0,
+  is_active INTEGER NOT NULL DEFAULT 1,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS audit_log (
   id TEXT PRIMARY KEY,
   action TEXT NOT NULL,
@@ -389,6 +403,7 @@ CREATE INDEX IF NOT EXISTS idx_enquiries_created ON enquiries(created_at);
 CREATE INDEX IF NOT EXISTS idx_audit_created ON audit_log(created_at);
 CREATE INDEX IF NOT EXISTS idx_suggestions_enquiry ON enquiry_suggestions(enquiry_id);
 CREATE INDEX IF NOT EXISTS idx_i18n_locale ON i18n_translations(locale);
+CREATE INDEX IF NOT EXISTS idx_reels_sort ON reels(sort_order);
 `;
 
 function bindValue(value) {

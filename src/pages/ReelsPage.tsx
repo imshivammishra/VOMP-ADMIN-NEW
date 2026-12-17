@@ -1,7 +1,13 @@
 // Developed by Builtify.
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { Reel, ReelBulkCreateResult, ReelCreate, ReelUpdate } from '@vomp/types';
+import type {
+  Reel,
+  ReelBulkCreateResult,
+  ReelCreate,
+  ReelsListResponse,
+  ReelUpdate,
+} from '@vomp/types';
 import { api } from '@vomp/sdk';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -47,7 +53,7 @@ function formFromReel(reel: Reel): ReelFormState {
     title: reel.title,
     venueName: reel.venueName ?? '',
     location: reel.location ?? '',
-    thumbnailUrl: '',
+    thumbnailUrl: reel.thumbnailUrl,
     isActive: reel.isActive,
   };
 }
@@ -69,6 +75,8 @@ export function ReelsPage(): JSX.Element {
   const [editingReel, setEditingReel] = useState<Reel | null>(null);
   const [editForm, setEditForm] = useState<ReelFormState>(EMPTY_REEL_FORM);
   const [deleteTarget, setDeleteTarget] = useState<Reel | null>(null);
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'hidden'>('all');
 
   const reelsQuery = useQuery({
     queryKey: ['admin', 'reels'],
@@ -77,6 +85,18 @@ export function ReelsPage(): JSX.Element {
 
   const reels = useMemo(() => reelsQuery.data?.items ?? [], [reelsQuery.data?.items]);
   const activeCount = reels.filter((reel) => reel.isActive).length;
+  const isFiltered = search.trim().length > 0 || statusFilter !== 'all';
+  const filteredReels = useMemo(() => {
+    const needle = search.trim().toLowerCase();
+    return reels.filter((reel) => {
+      if (statusFilter === 'active' && !reel.isActive) return false;
+      if (statusFilter === 'hidden' && reel.isActive) return false;
+      if (!needle) return true;
+      return [reel.title, reel.videoId, reel.venueName ?? '', reel.location ?? ''].some((value) =>
+        value.toLowerCase().includes(needle),
+      );
+    });
+  }, [reels, search, statusFilter]);
 
   const invalidateReels = () =>
     queryClient.invalidateQueries({ queryKey: ['admin', 'reels'] });
@@ -162,10 +182,30 @@ export function ReelsPage(): JSX.Element {
 
   const reorderReels = useMutation({
     mutationFn: (ids: string[]) => api.adminReorderReels({ ids }),
+    onMutate: async (ids) => {
+      await queryClient.cancelQueries({ queryKey: ['admin', 'reels'] });
+      const previous = queryClient.getQueryData<ReelsListResponse>(['admin', 'reels']);
+      if (previous) {
+        const byId = new Map(previous.items.map((reel) => [reel.id, reel]));
+        const reordered = ids
+          .map((id) => byId.get(id))
+          .filter((reel): reel is Reel => Boolean(reel));
+        for (const reel of previous.items) {
+          if (!ids.includes(reel.id)) reordered.push(reel);
+        }
+        queryClient.setQueryData<ReelsListResponse>(['admin', 'reels'], {
+          items: reordered.map((reel, index) => ({ ...reel, sortOrder: (index + 1) * 10 })),
+        });
+      }
+      return { previous };
+    },
     onSuccess: (response) => {
       queryClient.setQueryData(['admin', 'reels'], response);
     },
-    onError: (error) => {
+    onError: (error, _ids, context) => {
+      if (context?.previous) {
+        queryClient.setQueryData(['admin', 'reels'], context.previous);
+      }
       toast({
         tone: 'error',
         title: 'Could not reorder reels',
@@ -212,17 +252,23 @@ export function ReelsPage(): JSX.Element {
 
   function submitEdit(): void {
     if (!editingReel) return;
-    updateReel.mutate({
-      id: editingReel.id,
-      body: {
-        url: editForm.url.trim() || undefined,
-        title: editForm.title.trim() || undefined,
-        venueName: editForm.venueName.trim() || null,
-        location: editForm.location.trim() || null,
-        thumbnailUrl: editForm.thumbnailUrl.trim() || null,
-        isActive: editForm.isActive,
-      },
-    });
+    const body: ReelUpdate = {
+      venueName: editForm.venueName.trim() || null,
+      location: editForm.location.trim() || null,
+      isActive: editForm.isActive,
+    };
+    const url = editForm.url.trim();
+    if (url) body.url = url;
+    const title = editForm.title.trim();
+    if (title) body.title = title;
+    const thumbnail = editForm.thumbnailUrl.trim();
+    // Only send the thumbnail when the admin actually changed it. Leaving the
+    // field untouched keeps the stored thumbnail; changing the video URL with
+    // an untouched field lets the server switch to the new YouTube poster.
+    if (thumbnail !== editingReel.thumbnailUrl) {
+      body.thumbnailUrl = thumbnail || null;
+    }
+    updateReel.mutate({ id: editingReel.id, body });
   }
 
   const bulkLineCount = countBulkLines(bulkInput);
@@ -379,9 +425,22 @@ export function ReelsPage(): JSX.Element {
         title="Reel library"
         eyebrow="Display order"
         actions={
-          <span className="text-xs text-slate-500">
-            Use the arrows to change the order shown on the website.
-          </span>
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <span className="text-xs text-slate-500">
+              {isFiltered
+                ? `Showing ${filteredReels.length} of ${reels.length} reels`
+                : 'Use the arrows to change the order shown on the website.'}
+            </span>
+            <button
+              type="button"
+              className="admin-btn-secondary"
+              disabled={reelsQuery.isFetching}
+              onClick={() => void reelsQuery.refetch()}
+            >
+              <AdminIcon name="refresh" className="h-4 w-4" />
+              {reelsQuery.isFetching ? 'Refreshing…' : 'Refresh'}
+            </button>
+          </div>
         }
       >
         {reelsQuery.isLoading ? (
@@ -406,92 +465,187 @@ export function ReelsPage(): JSX.Element {
             illustration="/brand/vomp-logo.png"
             title="No reels yet"
             description="Add a single YouTube Short above or paste a list of Shorts links to bulk import the first reels."
+            action={
+              <button
+                type="button"
+                className="admin-btn-primary"
+                onClick={() => {
+                  setCreateForm(EMPTY_REEL_FORM);
+                  setCreateOpen(true);
+                }}
+              >
+                <AdminIcon name="plus" className="h-4 w-4" />
+                Add reel
+              </button>
+            }
           />
         ) : (
-          <ul className="divide-y divide-[var(--gray-150)]">
-            {reels.map((reel, index) => (
-              <li key={reel.id} className="flex flex-col gap-3 py-3.5 first:pt-0 last:pb-0 sm:flex-row sm:items-center">
-                <div className="flex min-w-0 flex-1 items-center gap-3">
-                  <div className="flex flex-col items-center gap-1">
-                    <button
-                      type="button"
-                      className="admin-icon-btn !h-7 !w-7"
-                      aria-label={`Move ${reel.title} up`}
-                      disabled={index === 0 || reorderReels.isPending}
-                      onClick={() => moveReel(index, -1)}
-                    >
-                      <AdminIcon name="chevronDown" className="h-4 w-4 rotate-180" />
-                    </button>
-                    <span className="text-[11px] font-semibold text-slate-400">{index + 1}</span>
-                    <button
-                      type="button"
-                      className="admin-icon-btn !h-7 !w-7"
-                      aria-label={`Move ${reel.title} down`}
-                      disabled={index === reels.length - 1 || reorderReels.isPending}
-                      onClick={() => moveReel(index, 1)}
-                    >
-                      <AdminIcon name="chevronDown" className="h-4 w-4" />
-                    </button>
-                  </div>
-                  <a
-                    href={reel.videoUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="relative block h-20 w-14 shrink-0 overflow-hidden rounded-[8px] bg-slate-900"
-                  >
-                    <img
-                      src={reel.thumbnailUrl}
-                      alt=""
-                      className="h-full w-full object-cover"
-                      loading="lazy"
-                    />
-                  </a>
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold text-slate-900">{reel.title}</p>
-                    <p className="mt-0.5 truncate font-mono text-xs text-slate-500">
-                      {reel.videoId}
-                    </p>
-                    <p className="mt-1 truncate text-xs text-slate-500">
-                      {[reel.venueName, reel.location].filter(Boolean).join(' · ') || 'No venue metadata'}
-                    </p>
-                    <div className="mt-2 flex flex-wrap gap-2">
-                      <AdminStatusBadge
-                        label={reel.isActive ? 'Active' : 'Hidden'}
-                        tone={reel.isActive ? 'success' : 'warning'}
-                      />
-                    </div>
-                  </div>
-                </div>
-                <div className="flex flex-wrap gap-2 sm:justify-end">
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                type="search"
+                className="admin-input max-w-xs"
+                value={search}
+                placeholder="Search title, video ID, venue or city"
+                aria-label="Search reels"
+                onChange={(event) => setSearch(event.target.value)}
+              />
+              {(
+                [
+                  ['all', 'All'],
+                  ['active', 'Active'],
+                  ['hidden', 'Hidden'],
+                ] as const
+              ).map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  className={
+                    statusFilter === value
+                      ? 'admin-soft-pill border-[var(--accent)] bg-[var(--accent)] text-white'
+                      : 'admin-soft-pill hover:border-slate-300 hover:bg-slate-100'
+                  }
+                  onClick={() => setStatusFilter(value)}
+                >
+                  {label}
+                </button>
+              ))}
+              {isFiltered ? (
+                <button
+                  type="button"
+                  className="admin-btn-secondary"
+                  onClick={() => {
+                    setSearch('');
+                    setStatusFilter('all');
+                  }}
+                >
+                  Clear filters
+                </button>
+              ) : null}
+            </div>
+            {filteredReels.length === 0 ? (
+              <AdminEmptyState
+                illustration="/theme/illustrations/timeline.png"
+                title="No reels match your filters"
+                description="Try a different search term or clear the active/hidden filter."
+                action={
                   <button
                     type="button"
                     className="admin-btn-secondary"
-                    disabled={isBusy}
-                    onClick={() => toggleReel(reel)}
+                    onClick={() => {
+                      setSearch('');
+                      setStatusFilter('all');
+                    }}
                   >
-                    <AdminIcon name={reel.isActive ? 'eyeOff' : 'eye'} className="h-4 w-4" />
-                    {reel.isActive ? 'Hide' : 'Show'}
+                    Clear filters
                   </button>
-                  <button
-                    type="button"
-                    className="admin-btn-secondary"
-                    onClick={() => openEdit(reel)}
-                  >
-                    <AdminIcon name="edit" className="h-4 w-4" />
-                    Edit
-                  </button>
-                  <button
-                    type="button"
-                    className="admin-btn-danger"
-                    onClick={() => setDeleteTarget(reel)}
-                  >
-                    <AdminIcon name="close" className="h-4 w-4" />
-                    Delete
-                  </button>
-                </div>
-              </li>
-            ))}
-          </ul>
+                }
+              />
+            ) : (
+              <ul className="divide-y divide-[var(--gray-150)]">
+                {filteredReels.map((reel) => {
+                  const reelIndex = reels.findIndex((item) => item.id === reel.id);
+                  return (
+                    <li
+                      key={reel.id}
+                      className="flex flex-col gap-3 py-3.5 first:pt-0 last:pb-0 sm:flex-row sm:items-center"
+                    >
+                      <div className="flex min-w-0 flex-1 items-center gap-3">
+                        <div className="flex flex-col items-center gap-1">
+                          <button
+                            type="button"
+                            className="admin-icon-btn !h-7 !w-7"
+                            aria-label={`Move ${reel.title} up`}
+                            disabled={isFiltered || reelIndex <= 0 || reorderReels.isPending}
+                            onClick={() => moveReel(reelIndex, -1)}
+                          >
+                            <AdminIcon name="chevronDown" className="h-4 w-4 rotate-180" />
+                          </button>
+                          <span className="text-[11px] font-semibold text-slate-400">
+                            {reelIndex + 1}
+                          </span>
+                          <button
+                            type="button"
+                            className="admin-icon-btn !h-7 !w-7"
+                            aria-label={`Move ${reel.title} down`}
+                            disabled={
+                              isFiltered ||
+                              reelIndex === reels.length - 1 ||
+                              reorderReels.isPending
+                            }
+                            onClick={() => moveReel(reelIndex, 1)}
+                          >
+                            <AdminIcon name="chevronDown" className="h-4 w-4" />
+                          </button>
+                        </div>
+                        <a
+                          href={reel.videoUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="relative block h-20 w-14 shrink-0 overflow-hidden rounded-[8px] bg-slate-900"
+                        >
+                          <img
+                            src={reel.thumbnailUrl}
+                            alt=""
+                            className="h-full w-full object-cover"
+                            loading="lazy"
+                          />
+                        </a>
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-semibold text-slate-900">
+                            {reel.title}
+                          </p>
+                          <p className="mt-0.5 truncate font-mono text-xs text-slate-500">
+                            {reel.videoId}
+                          </p>
+                          <p className="mt-1 truncate text-xs text-slate-500">
+                            {[reel.venueName, reel.location].filter(Boolean).join(' · ') ||
+                              'No venue metadata'}
+                          </p>
+                          <div className="mt-2 flex flex-wrap gap-2">
+                            <AdminStatusBadge
+                              label={reel.isActive ? 'Active' : 'Hidden'}
+                              tone={reel.isActive ? 'success' : 'warning'}
+                            />
+                          </div>
+                        </div>
+                      </div>
+                      <div className="flex flex-wrap gap-2 sm:justify-end">
+                        <button
+                          type="button"
+                          className="admin-btn-secondary"
+                          disabled={isBusy}
+                          onClick={() => toggleReel(reel)}
+                        >
+                          <AdminIcon
+                            name={reel.isActive ? 'eyeOff' : 'eye'}
+                            className="h-4 w-4"
+                          />
+                          {reel.isActive ? 'Hide' : 'Show'}
+                        </button>
+                        <button
+                          type="button"
+                          className="admin-btn-secondary"
+                          onClick={() => openEdit(reel)}
+                        >
+                          <AdminIcon name="edit" className="h-4 w-4" />
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          className="admin-btn-danger"
+                          onClick={() => setDeleteTarget(reel)}
+                        >
+                          <AdminIcon name="close" className="h-4 w-4" />
+                          Delete
+                        </button>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
         )}
       </AdminPanel>
 
@@ -615,7 +769,10 @@ function ReelFormFields({
         />
       </AdminField>
       <div className="grid gap-4 sm:grid-cols-2">
-        <AdminField label="Title" hint={editing ? undefined : 'Optional — fetched from YouTube when empty.'}>
+        <AdminField
+          label="Title"
+          hint={editing ? undefined : 'Optional — fetched from YouTube when empty.'}
+        >
           <input
             className="admin-input"
             value={form.title}
@@ -639,7 +796,10 @@ function ReelFormFields({
             onChange={(event) => onChange({ ...form, location: event.target.value })}
           />
         </AdminField>
-        <AdminField label="Custom thumbnail URL" hint="Optional — YouTube poster is used by default.">
+        <AdminField
+          label="Custom thumbnail URL"
+          hint="Optional — leave empty or clear it to use the YouTube poster."
+        >
           <input
             className="admin-input"
             value={form.thumbnailUrl}

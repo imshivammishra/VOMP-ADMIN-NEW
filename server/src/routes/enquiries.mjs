@@ -882,6 +882,47 @@ export function registerEnquiryRoutes(router) {
     requireAdmin,
   );
 
+  // ── admin: delete ───────────────────────────────────────────────────────
+  router.delete(
+    '/api/v1/admin/enquiries/:id',
+    async (ctx) => {
+      const { app, params, user, req } = ctx;
+      const v = new Validator();
+      v.uuid('id', params.id);
+      v.check();
+      const existing = app.db.get('SELECT id FROM enquiries WHERE id = ?', params.id);
+      if (!existing) throw new HttpError(404, 'Enquiry not found', 'Enquiry not found');
+      const attachments = app.db.all(
+        'SELECT storage_key FROM enquiry_attachments WHERE enquiry_id = ?',
+        params.id,
+      );
+      app.helpers.transaction(() => {
+        app.db.run('DELETE FROM enquiry_suggestions WHERE enquiry_id = ?', params.id);
+        app.db.run('DELETE FROM enquiry_attachments WHERE enquiry_id = ?', params.id);
+        app.db.run('DELETE FROM enquiries WHERE id = ?', params.id);
+      });
+      for (const attachment of attachments) {
+        if (!attachment.storage_key) continue;
+        try {
+          const target = safeUploadPath(app.config.uploadsDir, attachment.storage_key);
+          if (fs.existsSync(target)) fs.unlinkSync(target);
+        } catch {
+          /* best effort */
+        }
+      }
+      makeSessionAudit(app, {
+        action: 'enquiry.delete',
+        actor: user,
+        req,
+        entityType: 'Enquiry',
+        entityId: params.id,
+        statusCode: 204,
+      });
+      return undefined;
+    },
+    requireAdmin,
+  );
+
   // ── admin: get one ──────────────────────────────────────────────────────
   router.get(
     '/api/v1/admin/enquiries/:id',

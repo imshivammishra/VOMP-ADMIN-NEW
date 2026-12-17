@@ -1,6 +1,8 @@
 // Venues: public catalogue (list/detail/home/gallery/cities), admin CRUD,
 // bulk actions and CSV bulk import.
 
+import fs from 'node:fs';
+import path from 'node:path';
 import { problems, queryString, queryBool, queryList } from '../http.mjs';
 import {
   Validator,
@@ -848,6 +850,45 @@ function ensureLocation(app, countryId, stateName, cityName) {
   return { state, city };
 }
 
+/**
+ * Permanently remove venues and their dependent rows. Enquiry history is kept
+ * with the venue link cleared; venue-owned media files are deleted after the
+ * database transaction commits.
+ */
+function deleteVenuesPermanently(app, ids) {
+  const uniqueIds = Array.from(new Set(ids));
+  if (uniqueIds.length === 0) return { count: 0 };
+  const mediaKeys = [];
+  let deleted = 0;
+  app.helpers.transaction(() => {
+    for (const id of uniqueIds) {
+      const existing = app.db.get('SELECT id FROM venues WHERE id = ?', id);
+      if (!existing) continue;
+      const mediaRows = app.db.all('SELECT storage_key FROM venue_media WHERE venue_id = ?', id);
+      for (const row of mediaRows) {
+        if (row.storage_key) mediaKeys.push(row.storage_key);
+      }
+      app.db.run('DELETE FROM venue_media WHERE venue_id = ?', id);
+      app.db.run('DELETE FROM venue_spaces WHERE venue_id = ?', id);
+      app.db.run('DELETE FROM enquiry_suggestions WHERE venue_id = ?', id);
+      app.db.run('UPDATE enquiries SET venue_id = NULL WHERE venue_id = ?', id);
+      app.db.run('DELETE FROM venues WHERE id = ?', id);
+      deleted += 1;
+    }
+  });
+  for (const key of mediaKeys) {
+    if (!key || String(key).startsWith('seed/')) continue;
+    try {
+      const root = path.resolve(app.config.uploadsDir);
+      const target = path.resolve(root, String(key));
+      if (target.startsWith(root + path.sep) && fs.existsSync(target)) fs.unlinkSync(target);
+    } catch {
+      /* best effort */
+    }
+  }
+  return { count: deleted };
+}
+
 export function registerVenueRoutes(router) {
   // ══ PUBLIC ═══════════════════════════════════════════════════════════════
   router.get('/api/v1/venues/home/gallery', async (ctx) => {
@@ -1070,6 +1111,28 @@ export function registerVenueRoutes(router) {
     { auth: true },
   );
 
+  router.delete(
+    '/api/v1/admin/venues/:id',
+    async (ctx) => {
+      const { app, params, user, req } = ctx;
+      if (!isUuid(params.id)) throw problems.badRequest('Invalid venue id.');
+      const existing = app.db.get('SELECT id, name FROM venues WHERE id = ?', params.id);
+      if (!existing) throw problems.notFound('Venue not found.');
+      const result = deleteVenuesPermanently(app, [existing.id]);
+      makeSessionAudit(app, {
+        action: 'venue.delete',
+        actor: user,
+        req,
+        entityType: 'venue',
+        entityId: existing.id,
+        statusCode: 204,
+      });
+      void result;
+      return undefined;
+    },
+    { auth: true },
+  );
+
   router.post(
     '/api/v1/admin/venues',
     async (ctx) => {
@@ -1188,6 +1251,7 @@ export function registerVenueRoutes(router) {
         'remove_partner',
         'feature_on_home',
         'remove_from_home',
+        'delete',
       ];
       const action = v.enumValue('action', body?.action, actions, { label: 'Action' });
       if (Array.isArray(ids)) {
@@ -1198,6 +1262,19 @@ export function registerVenueRoutes(router) {
       const uniqueIds = Array.from(new Set(ids));
       const ts = nowIso();
       let updatedCount = 0;
+      if (action === 'delete') {
+        const result = deleteVenuesPermanently(app, uniqueIds);
+        updatedCount = result.count;
+        makeSessionAudit(app, {
+          action: 'venue.delete',
+          actor: user,
+          req,
+          entityType: 'venue',
+          entityId: uniqueIds.length === 1 ? uniqueIds[0] : null,
+          statusCode: 200,
+        });
+        return { action, updatedCount };
+      }
       ctx.helpers.transaction(() => {
         if (action === 'feature_on_home') {
           const max = app.db.get('SELECT COALESCE(MAX(home_sort_order), 0) AS m FROM venues WHERE show_on_home = 1');

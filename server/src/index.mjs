@@ -84,6 +84,7 @@ const routeRegistrations = [
   ['./routes/filters.mjs', 'registerFilterRoutes'],
   ['./routes/locations.mjs', 'registerLocationRoutes'],
   ['./routes/venues.mjs', 'registerVenueRoutes'],
+  ['./routes/reels.mjs', 'registerReelRoutes'],
   ['./routes/i18n.mjs', 'registerI18nRoutes'],
   ['./routes/audit.mjs', 'registerAuditRoutes'],
   ['./routes/subscribers.mjs', 'registerSubscriberRoutes'],

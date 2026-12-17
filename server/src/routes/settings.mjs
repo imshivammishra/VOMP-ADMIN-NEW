@@ -928,6 +928,11 @@ export function registerSettingsRoutes(router) {
     return {
       countryCode,
       homeOwnerSectionVisible: bool('home.ownerSectionVisible', true),
+      reels: {
+        sectionVisible: bool('reels.sectionVisible', true),
+        sectionTitle: text('reels.sectionTitle'),
+        sectionSubtitle: text('reels.sectionSubtitle'),
+      },
       supportPhone: text('support.phone'),
       supportEmail: text('support.email'),
       supportAddress: text('support.address'),
